@@ -1,0 +1,20 @@
+# build output
+/build/
+/out/
+CMakeUserPresets.json
+
+# downloaded third-party binaries (Qt)
+/.deps/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+
+# local tool state
+/.remember/
+
+# firmware ELFs for the local smoke test in tst_elf
+/tests/data/user/
+/dist/

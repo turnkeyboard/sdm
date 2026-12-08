@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Releases with release-please (https://github.com/googleapis/release-please).
+# Conventional commits on main ("feat: ...", "fix: ...", "feat!: ...") update a release PR that bumps
+# the version (CMakeLists.txt, version.txt) and CHANGELOG.md. Merging that PR tags vX.Y.Z, creates the
+# GitHub release and attaches the Windows, macOS and Linux packages built by the CI workflow.
+# The first release is 1.0.0 (initial-version in release-please-config.json).
+
+name: Release Please
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  packages:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      release-tag: ${{ needs.release-please.outputs.tag_name }}
+    permissions:
+      contents: write

@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build, test and package SDM on Windows, macOS and Linux.
+# Qt is not installed by the workflow: the CMake configure step downloads the official
+# prebuilt Qt (cmake/FetchQt.cmake) into .deps/, which is cached between runs.
+# The release-please workflow calls it with release-tag to attach the packages to a new release.
+
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release-tag:
+        description: GitHub release to upload the packages to
+        type: string
+        default: ""
+
+env:
+  QT_VERSION: "6.12.1"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows (MSVC x64)
+            os: windows-latest
+            preset: msvc
+            artifact: sdm-windows-x64
+          - name: macOS (universal)
+            os: macos-latest
+            preset: macos
+            artifact: sdm-macos-universal
+          - name: Linux (x64)
+            os: ubuntu-24.04
+            preset: linux
+            artifact: sdm-linux-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev \
+            libxkbcommon-x11-0 libfontconfig1-dev libfreetype-dev libdbus-1-3 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
+            libxcb-randr0 libxcb-render-util0 libxcb-image0 libxcb-xkb1
+
+      - name: macOS packages
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Cache Qt download
+        uses: actions/cache@v4
+        with:
+          path: .deps
+          key: qt-${{ env.QT_VERSION }}-${{ matrix.preset }}-${{ hashFiles('cmake/FetchQt.cmake') }}
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DSDM_QT_VERSION=${{ env.QT_VERSION }} -DSDM_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}-release --parallel
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}-release
+
+      - name: Install (with Qt runtime)
+        run: cmake --install build/${{ matrix.preset }} --config Release --prefix stage
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path stage/* -DestinationPath ${{ matrix.artifact }}.zip
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          # ad-hoc signature over the deployed bundle: Apple Silicon runs only signed code (not notarized:
+          # the first start needs "Open" in the context menu or Privacy & Security -> Open Anyway)
+          codesign --force --deep --sign - stage/sdm.app
+          mkdir -p dmg
+          cp -R stage/sdm.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname SDM -srcfolder dmg -ov -format UDZO ${{ matrix.artifact }}.dmg
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: tar -C stage -czf ${{ matrix.artifact }}.tar.gz .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ${{ matrix.artifact }}.zip
+            ${{ matrix.artifact }}.dmg
+            ${{ matrix.artifact }}.tar.gz
+          if-no-files-found: error
+
+      - name: Upload to release
+        if: inputs.release-tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.release-tag }}" ${{ matrix.artifact }}.* --repo "${{ github.repository }}" --clobber

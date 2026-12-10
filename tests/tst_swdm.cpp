@@ -37,7 +37,7 @@ std::vector<std::uint8_t> encoded(const request& r)
   return { buf.begin(), buf.begin() + static_cast<std::ptrdiff_t>(n) };
 }
 
-request readReq(std::uint64_t addr, std::uint8_t len, addr_width w, access acc = access::byte)
+request readReq(std::uint64_t addr, std::uint8_t len, addr_width w, swdm::access acc = swdm::access::byte)
 {
   request r;
   r.address = addr;
@@ -57,7 +57,7 @@ std::vector<std::uint8_t> response(const std::vector<std::uint8_t>& data)
 }
 
 // request for a host object, at the shortest address width (64 bit on the host)
-request hostReq(const void* object, std::uint8_t len, access acc, bool write = false)
+request hostReq(const void* object, std::uint8_t len, swdm::access acc, bool write = false)
 {
   const auto addr = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(object));
   request r = readReq(addr, len, min_addr_width(addr, len), acc);
@@ -98,7 +98,7 @@ private slots:
     request r;
     r.address = 0x1234U;
     r.length  = 2U;
-    r.acc     = access::type;
+    r.acc     = swdm::access::type;
     r.width   = min_addr_width(r.address, r.length);
     const bytes tx = m.begin(r);
     QCOMPARE(tx.size(), std::size_t(5));
@@ -122,7 +122,7 @@ private slots:
   void encodeRead()
   {
     // 4 byte type access read at a 32 bit address
-    const auto bytes = encoded(readReq(0x20001234U, 4, addr_width::a32, access::type));
+    const auto bytes = encoded(readReq(0x20001234U, 4, addr_width::a32, swdm::access::type));
     const std::vector<std::uint8_t> body { 0x63, 0x20, 0x00, 0x12, 0x34 };
     std::vector<std::uint8_t> expected { 0x55 };
     expected.insert(expected.end(), body.begin(), body.end());
@@ -149,7 +149,7 @@ private slots:
 
   void encodeWrite()
   {
-    request r = readReq(0x1000, 2, addr_width::a16, access::type);
+    request r = readReq(0x1000, 2, addr_width::a16, swdm::access::type);
     r.write   = true;
     r.data[0] = 0xAB;
     r.data[1] = 0xCD;
@@ -168,8 +168,8 @@ private slots:
     QVERIFY(!is_valid(readReq(0x10000, 1, addr_width::a16)));     // address too wide
     QVERIFY(!is_valid(readReq(0x100, 0, addr_width::a16)));       // length 0
     QVERIFY(!is_valid(readReq(0x100, 17, addr_width::a16)));      // length > 16
-    QVERIFY(!is_valid(readReq(0x100, 3, addr_width::a16, access::type)));   // type access 1/2/4/8 only
-    QVERIFY(is_valid(readReq(0x100, 8, addr_width::a16, access::type)));
+    QVERIFY(!is_valid(readReq(0x100, 3, addr_width::a16, swdm::access::type)));   // type access 1/2/4/8 only
+    QVERIFY(is_valid(readReq(0x100, 8, addr_width::a16, swdm::access::type)));
     QVERIFY(encoded(readReq(0x100, 17, addr_width::a16)).empty());
   }
 
@@ -296,11 +296,11 @@ private slots:
     master m;
     client c;
     const std::uint32_t value = 0x12345678U;
-    QCOMPARE(loopBack(m, c, hostReq(&value, 4, access::type)), status::ok);
+    QCOMPARE(loopBack(m, c, hostReq(&value, 4, swdm::access::type)), status::ok);
     QCOMPARE(from_big_endian(m.data()), std::uint64_t(0x12345678U));   // type access: MSB first
 
     const std::uint8_t mem[5] = { 1, 2, 3, 4, 5 };
-    QCOMPARE(loopBack(m, c, hostReq(mem, 5, access::byte)), status::ok);
+    QCOMPARE(loopBack(m, c, hostReq(mem, 5, swdm::access::byte)), status::ok);
     QCOMPARE(std::vector<std::uint8_t>(m.data().begin(), m.data().end()), std::vector<std::uint8_t>(mem, mem + 5));
   }
 
@@ -309,14 +309,14 @@ private slots:
     master m;
     client c;
     std::uint16_t value = 0;
-    request r = hostReq(&value, 2, access::type, true);
+    request r = hostReq(&value, 2, swdm::access::type, true);
     to_big_endian(0xBEEFU, r.data.data(), 2);
     QCOMPARE(loopBack(m, c, r), status::ok);
     QCOMPARE(value, std::uint16_t(0xBEEFU));
     QCOMPARE(m.data().size(), std::size_t(0));
 
     std::uint8_t mem[3] = {};
-    r = hostReq(mem, 3, access::byte, true);
+    r = hostReq(mem, 3, swdm::access::byte, true);
     r.data[0] = 7;
     r.data[1] = 8;
     r.data[2] = 9;
@@ -329,7 +329,7 @@ private slots:
   {
     client c;
     const std::uint8_t value = 0x5A;
-    std::vector<std::uint8_t> rq = encoded(hostReq(&value, 1, access::byte));
+    std::vector<std::uint8_t> rq = encoded(hostReq(&value, 1, swdm::access::byte));
     rq.back() ^= 0x01;
     for (std::uint8_t b : rq) {
       QVERIFY(!c.receive(b));   // never executed
@@ -339,7 +339,7 @@ private slots:
 
     // the next request is answered
     master m;
-    QCOMPARE(loopBack(m, c, hostReq(&value, 1, access::byte)), status::ok);
+    QCOMPARE(loopBack(m, c, hostReq(&value, 1, swdm::access::byte)), status::ok);
     QCOMPARE(m.data()[0], std::uint8_t(0x5A));
   }
 
@@ -347,14 +347,14 @@ private slots:
   {
     client c;
     const std::uint32_t value = 0xCAFEBABEU;
-    const std::vector<std::uint8_t> rq = encoded(hostReq(&value, 4, access::type));
+    const std::vector<std::uint8_t> rq = encoded(hostReq(&value, 4, swdm::access::type));
     for (std::size_t i = 0; i < 4; ++i) {
       QVERIFY(!c.receive(rq[i]));   // partial request: sync, mode, two address bytes
     }
     c.reset();                      // e.g. framing error of the UART
 
     master m;
-    QCOMPARE(loopBack(m, c, hostReq(&value, 4, access::type)), status::ok);
+    QCOMPARE(loopBack(m, c, hostReq(&value, 4, swdm::access::type)), status::ok);
     QCOMPARE(from_big_endian(m.data()), std::uint64_t(0xCAFEBABEU));
   }
 };

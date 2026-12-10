@@ -294,8 +294,8 @@ longest transaction on the bus (7 frames). There is no echo, and the bytes of a 
 
 ## Building
 
-Requirements: a C++20 compiler (Visual Studio 2022, Xcode 15+, or GCC 11+/Clang 14+), CMake ≥ 3.24, and
-Ninja on macOS and Linux. **You do not need to install Qt.** On the first configure, CMake downloads the
+Requirements: a C++20 compiler (Visual Studio 2022 or newer, Xcode 15+, or GCC 11+/Clang 14+), CMake ≥ 3.24,
+and Ninja on macOS and Linux. The `msvc` preset uses the newest Visual Studio that your CMake knows. **You do not need to install Qt.** On the first configure, CMake downloads the
 official prebuilt Qt (qtbase, qtserialport and qtserialbus) from download.qt.io into `.deps/`, about 60 MB. Python is not needed.
 
 ```powershell

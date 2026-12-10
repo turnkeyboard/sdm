@@ -9,9 +9,8 @@
     },
     {
       "name": "msvc",
-      "displayName": "Windows MSVC 2022 (x64)",
+      "displayName": "Windows MSVC (x64, newest Visual Studio)",
       "inherits": "base",
-      "generator": "Visual Studio 17 2022",
       "architecture": "x64",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
     },

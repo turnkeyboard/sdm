@@ -24,6 +24,11 @@ function(sdm_add_test name)
 endfunction()
 
 sdm_add_test(tst_swdm)
+# GCC false positive: with swdm::client inlined into the tests, GCC cannot see that a request executes only after
+# all of its data bytes arrived, and warns about prot_data_ (swdm.h stays identical to the turnkeyboard copy)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  target_compile_options(tst_swdm PRIVATE -Wno-maybe-uninitialized)
+endif()
 sdm_add_test(tst_codec)
 sdm_add_test(tst_symboldb)
 sdm_add_test(tst_planner)

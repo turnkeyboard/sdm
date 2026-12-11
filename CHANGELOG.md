@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/turnkeyboard/sdm/compare/v1.0.1...v1.1.0) (2026-12-11)
+
+
+### Features
+
+* **sdm:** add action buttons that write a fixed value with one click ([01d70e5](https://github.com/turnkeyboard/sdm/commit/01d70e51977953ed966c1520b18dd31d9b0af662))
+
 ## [1.0.1](https://github.com/turnkeyboard/sdm/compare/v1.0.0...v1.0.1) (2026-12-11)
 
 

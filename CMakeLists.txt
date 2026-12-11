@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(sdm
-  VERSION 0.1.0 # x-release-please-version (set by the release PR, see release-please-config.json)
+  VERSION 1.0.0 # x-release-please-version (set by the release PR, see release-please-config.json)
   DESCRIPTION "Serial Debug Monitor - SWDM master"
   LANGUAGES C CXX)
 

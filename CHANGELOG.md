@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/turnkeyboard/sdm/compare/v1.0.0...v1.0.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **sdm:** add a program icon and trim the toolbar ([f95cd49](https://github.com/turnkeyboard/sdm/commit/f95cd49a47c4829afcf15502f2546a3f683cb0a2))
+
 ## 1.0.0 (2026-12-10)
 
 

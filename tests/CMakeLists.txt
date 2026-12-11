@@ -37,6 +37,7 @@ sdm_add_test(tst_elf)
 sdm_add_test(tst_link)
 sdm_add_test(tst_can)
 sdm_add_test(tst_demangle)
+sdm_add_test(tst_actions)
 
 # Command line dump of an ELF as SDM sees it (debugging aid)
 qt_add_executable(sdm_elfdump elfdump.cpp)

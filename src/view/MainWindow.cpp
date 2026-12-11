@@ -3,6 +3,8 @@
 
 #include "MainWindow.h"
 
+#include "ActionBar.h"
+#include "ActionButtonsDialog.h"
 #include "MonitorController.h"
 #include "MonitorDelegate.h"
 #include "MonitorModel.h"
@@ -47,6 +49,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <vector>
 
 namespace view {
 
@@ -87,6 +90,76 @@ namespace {
   QString listFilter()
   {
     return QObject::tr("SDM monitor lists (*.sdm.json);;JSON files (*.json);;All files (*)");
+  }
+
+  // Short name of a symbol path for a button label: "g_motor.cfg.speed" -> "speed", "app::g_mode" -> "g_mode",
+  // "s_buf@file.c" -> "s_buf", "buf[3]" -> "buf[3]"
+  QString shortName(const QString& path, const core::SymbolDb* db)
+  {
+    QString p = path.trimmed();
+    QString indexes;   // trailing array indexes stay
+    while (p.endsWith(QChar(']'))) {
+      const qsizetype open = p.lastIndexOf(QChar('['));
+      if (open <= 0) {
+        break;
+      }
+      indexes.prepend(p.mid(open));
+      p.truncate(open);
+    }
+    QString name;
+    if (db && db->findVariable(p) >= 0) {
+      // a variable: without the file of a static ("s_buf@file.c") and the scope ("ns::", "func::")
+      name = p.section(QChar('@'), 0, 0);
+      const qsizetype scope = name.lastIndexOf(QLatin1String("::"));
+      if (scope >= 0) {
+        name = name.mid(scope + 2);
+      }
+    }
+    else {
+      // a member: after the last '.' outside of template arguments
+      int depth = 0;
+      qsizetype cut = -1;
+      for (qsizetype i = 0; i < p.size(); ++i) {
+        const QChar c = p.at(i);
+        if (c == '<' || c == '(') ++depth;
+        else if ((c == '>' || c == ')') && depth > 0) --depth;
+        else if (c == '.' && depth == 0) cut = i;
+      }
+      name = p.mid(cut + 1);
+    }
+    return name + indexes;
+  }
+
+  // The current value of a row as input text of a button (empty if there is none): hex or binary as shown,
+  // otherwise as shown without a format (enum names, true/false) or decimal ('a' (97) cannot be entered)
+  QString buttonValue(const core::MonitorRow& r)
+  {
+    if (!r.loc.ok || r.value.isEmpty() || !r.spec.writable()) {
+      return {};
+    }
+    std::vector<core::DisplayFormat> formats { core::DisplayFormat::Auto };
+    if (r.spec.kind != core::ValueKind::Bytes && r.spec.kind != core::ValueKind::String) {
+      if (r.format == core::DisplayFormat::Hex || r.format == core::DisplayFormat::Bin) {
+        formats.insert(formats.begin(), r.format);
+      }
+      formats.push_back(core::DisplayFormat::Dec);
+    }
+    QByteArray probe;
+    for (const core::DisplayFormat f : formats) {
+      const QString text = core::ValueCodec::format(r.spec, r.value, f);
+      if (core::ValueCodec::parse(r.spec, text, core::DisplayFormat::Auto, &probe, nullptr) && probe == r.value) {
+        return text;
+      }
+    }
+    return {};
+  }
+
+  // A new action button with the default look
+  core::ActionButton newActionButton()
+  {
+    core::ActionButton b;
+    b.icon = QStringLiteral("bolt");
+    return b;
   }
 }
 
@@ -164,6 +237,7 @@ MainWindow::MainWindow(QWidget* parent)
     h->setSectionResizeMode(MonitorModel::ColName, QHeaderView::Stretch);
   }
   fitAddressColumn();
+  showActionButtons();   // the restored window state may show the action bar, the new list has no buttons
 
   updateRecentMenu();
   updateActions();
@@ -241,9 +315,13 @@ void MainWindow::createActions()
   actResetStats_ = new QAction(tr("Reset &Statistics"), this);
   connect(actResetStats_, &QAction::triggered, controller_, &MonitorController::resetStats);
 
+  actActionButtons_ = new QAction(tr("Action &Buttons..."), this);
+  connect(actActionButtons_, &QAction::triggered, this, [this]() { editActionButtons(-1); });
+
   actAddToMonitor_ = new QAction(tr("&Add to Monitor"), this);
   actAddToMonitor_->setShortcuts({ QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Enter) });
   actAddToMonitor_->setShortcutContext(Qt::WidgetShortcut);
+  actAddToMonitor_->setShortcutVisibleInContextMenu(false);   // "Add to Monitor", not "Add to Monitor Return"
   connect(actAddToMonitor_, &QAction::triggered, this, &MainWindow::addTreeSelection);
 
   actRemoveRows_ = new QAction(tr("&Remove"), this);
@@ -297,6 +375,7 @@ void MainWindow::createMenus()
   target->addAction(actReadOnly_);
   target->addAction(actResetStats_);
   target->addSeparator();
+  target->addAction(actActionButtons_);
   target->addAction(actSettings_);
 
   QMenu* help = menuBar()->addMenu(tr("&Help"));
@@ -335,6 +414,17 @@ void MainWindow::createToolBar()
   tb->addAction(actReadOnce_);
   tb->addSeparator();
   tb->addAction(actSettings_);
+
+  // action buttons of the monitor list, next to the main toolbar
+  actionBar_ = new ActionBar(this);
+  addToolBar(actionBar_);
+  connect(actionBar_, &ActionBar::triggered, this, &MainWindow::triggerActionButton);
+  connect(actionBar_, &ActionBar::editRequested, this, [this](int index) { editActionButtons(index); });
+  connect(actionBar_, &ActionBar::removeRequested, this, &MainWindow::removeActionButton);
+  connect(actionBar_, &ActionBar::addRequested, this, [this]() {
+    const core::ActionButton b = newActionButton();
+    editActionButtons(-1, &b);
+  });
 }
 
 
@@ -557,6 +647,7 @@ void MainWindow::newList()
   listPath_.clear();
   actReadOnly_->setChecked(false);
   monitorModel_->resetAll();
+  showActionButtons();
   setModified(false);
   updateTitle();
 }
@@ -613,6 +704,7 @@ bool MainWindow::loadList(const QString& path)
   list_.readOnly = doc.readOnly;
   monitorModel_->resetAll();
   actReadOnly_->setChecked(doc.readOnly);
+  showActionButtons();
 
   util::AppSettings::addRecentList(listPath_);
   updateRecentMenu();
@@ -681,7 +773,7 @@ bool MainWindow::writeList(const QString& path)
 
 bool MainWindow::maybeSave()
 {
-  if (!modified_ || list_.rows.empty()) {
+  if (!modified_ || (list_.rows.empty() && doc_.actions.empty())) {
     return true;
   }
   const auto ret = QMessageBox::warning(this, tr("SDM"),
@@ -827,7 +919,86 @@ void MainWindow::setReadOnly(bool on)
   // toggle to refresh the editability of the value column
   monitorModel_->setWriteEnabled(false);
   monitorModel_->setWriteEnabled(controller_->isConnected());
+  refreshActionBar();
   setModified(true);
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// action buttons
+
+void MainWindow::editActionButtons(int current, const core::ActionButton* add)
+{
+  std::vector<core::ActionButton> buttons = doc_.actions;
+  if (add || buttons.empty()) {
+    buttons.push_back(add ? *add : newActionButton());
+    current = static_cast<int>(buttons.size()) - 1;
+  }
+  ActionButtonsDialog dlg(std::move(buttons), db_.get(), current, this);
+  if (dlg.exec() != QDialog::Accepted || dlg.buttons() == doc_.actions) {
+    return;
+  }
+  doc_.actions = dlg.buttons();
+  showActionButtons();
+  setModified(true);
+}
+
+
+void MainWindow::configureAsButton(const QString& path, const QString& value)
+{
+  core::ActionButton b = newActionButton();
+  b.target = path;
+  b.label  = shortName(path, db_.get());
+  b.value  = value;
+  editActionButtons(-1, &b);
+}
+
+
+void MainWindow::triggerActionButton(int index)
+{
+  if (index < 0 || index >= static_cast<int>(doc_.actions.size())) {
+    return;
+  }
+  QString error;
+  if (!controller_->writeAction(doc_.actions[static_cast<std::size_t>(index)], &error)) {
+    showMessage(tr("Write failed: %1").arg(error));
+  }
+}
+
+
+void MainWindow::removeActionButton(int index)
+{
+  if (index < 0 || index >= static_cast<int>(doc_.actions.size())) {
+    return;
+  }
+  const QString name = doc_.actions[static_cast<std::size_t>(index)].text();
+  if (QMessageBox::question(this, tr("Remove Action Button"), tr("Remove the action button \"%1\"?").arg(name)) !=
+      QMessageBox::Yes) {
+    return;
+  }
+  doc_.actions.erase(doc_.actions.begin() + index);
+  showActionButtons();
+  setModified(true);
+}
+
+
+void MainWindow::showActionButtons()
+{
+  actionBar_->setButtons(doc_.actions);
+  refreshActionBar();
+}
+
+
+void MainWindow::refreshActionBar()
+{
+  QString reason;
+  if (list_.readOnly) {
+    reason = tr("the monitor list is read-only");
+  }
+  else if (!controller_->isConnected()) {
+    reason = tr("not connected");
+  }
+  actionBar_->refresh(db_.get(), reason);
 }
 
 
@@ -968,6 +1139,16 @@ void MainWindow::treeContextMenu(const QPoint& pos)
   }
   QMenu menu(this);
   menu.addAction(actAddToMonitor_);
+  // a button needs a single writable value: a scalar or a char array, not a struct, an array or a bitfield
+  const QString path = idx.data(SymbolTreeModel::PathRole).toString();
+  bool writable = false;
+  if (db_ && !path.isEmpty()) {
+    const core::Location loc = db_->resolve(path);
+    writable = loc.ok && loc.bitSize == 0U && (db_->isScalar(loc.type) || db_->isCharArray(loc.type));
+  }
+  QAction* asButton = menu.addAction(tr("Configure as &Button..."));
+  asButton->setEnabled(writable);
+  connect(asButton, &QAction::triggered, this, [this, path]() { configureAsButton(path, QString()); });
   QAction* copyPath = menu.addAction(tr("Copy Path"));
   connect(copyPath, &QAction::triggered, this, [idx]() {
     QApplication::clipboard()->setText(idx.data(SymbolTreeModel::PathRole).toString());
@@ -988,6 +1169,18 @@ void MainWindow::monitorContextMenu(const QPoint& pos)
     connect(a, &QAction::triggered, this, [this, f]() { setSelectedFormat(f); });
   }
   menu.addAction(actCopyValue_);
+  // a button for a single row, prefilled with its current value
+  const QModelIndexList selected = monitor_->selectionModel()->selectedRows();
+  const int row = selected.size() == 1 ? selected.first().row() : -1;
+  QAction* asButton = menu.addAction(tr("Configure as &Button..."));
+  asButton->setEnabled(false);
+  if (row >= 0 && row < static_cast<int>(list_.rows.size())) {
+    const core::MonitorRow& r = list_.rows[static_cast<std::size_t>(row)];
+    asButton->setEnabled(r.loc.ok && r.spec.writable());
+    const QString value = buttonValue(r);
+    const QString path  = r.path;
+    connect(asButton, &QAction::triggered, this, [this, path, value]() { configureAsButton(path, value); });
+  }
   menu.addSeparator();
   menu.addAction(actReadOnce_);
   menu.addSeparator();
@@ -1014,6 +1207,7 @@ void MainWindow::updateActions()
   actReloadElf_->setEnabled(db_ != nullptr);
   portCombo_->setEnabled(!connected);
   monitorModel_->setWriteEnabled(connected);
+  refreshActionBar();
 }
 
 

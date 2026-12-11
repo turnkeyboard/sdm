@@ -7,6 +7,8 @@
 
 #include <QDateTime>
 
+#include <limits>
+
 namespace view {
 
 MonitorController::MonitorController(MonitorModel* model, QObject* parent)
@@ -168,6 +170,7 @@ void MonitorController::closePort()
   stopPolling();
   poller_->reset();
   link_->abort();
+  writes_.clear();   // the poller dropped the queued writes
   serialPort_->close();
   canBus_->close();
   model_->setWriteEnabled(false);
@@ -239,6 +242,37 @@ bool MonitorController::writeValue(int row, const QString& text, QString* error)
   if (row < 0 || row >= static_cast<int>(rows.size())) {
     return false;
   }
+  if (!canWrite(error)) {
+    return false;
+  }
+  const core::MonitorRow& r = rows[static_cast<std::size_t>(row)];
+  QByteArray mem;
+  if (!core::ValueCodec::parse(r.spec, text, r.format, &mem, error)) {
+    return false;
+  }
+  return queueWrite(r.loc, r.spec, mem, r.path, QString(), error);
+}
+
+
+bool MonitorController::writeAction(const core::ActionButton& action, QString* error)
+{
+  const core::ActionTarget t = action.prepare(model_->database());
+  if (!t.ok) {
+    if (error) *error = QStringLiteral("%1: %2").arg(action.text(), t.error);
+    return false;
+  }
+  const QString done = tr("%1: wrote %2 to %3").arg(action.text(), action.value.trimmed(), t.loc.path);
+  QString why;
+  if (!queueWrite(t.loc, t.spec, t.mem, action.text(), done, &why)) {
+    if (error) *error = QStringLiteral("%1: %2").arg(action.text(), why);
+    return false;
+  }
+  return true;
+}
+
+
+bool MonitorController::canWrite(QString* error) const
+{
   if (model_->list().readOnly) {
     if (error) *error = tr("the monitor list is read-only");
     return false;
@@ -247,18 +281,26 @@ bool MonitorController::writeValue(int row, const QString& text, QString* error)
     if (error) *error = tr("not connected");
     return false;
   }
-  const core::MonitorRow& r = rows[static_cast<std::size_t>(row)];
-  QByteArray mem;
-  if (!core::ValueCodec::parse(r.spec, text, r.format, &mem, error)) {
+  return true;
+}
+
+
+bool MonitorController::queueWrite(const core::Location& loc, const core::ValueSpec& spec, const QByteArray& mem,
+                                   const QString& name, const QString& doneText, QString* error)
+{
+  if (!canWrite(error)) {
     return false;
   }
-  const auto reqs = core::ReadPlanner::writeRequests(r, mem, protocol_);
+  const auto reqs = core::ReadPlanner::writeRequests(loc, spec, mem, protocol_);
   if (reqs.empty()) {
     if (error) *error = tr("value is not writable");
     return false;
   }
+  const int tag = nextWriteTag_;
+  nextWriteTag_ = nextWriteTag_ == std::numeric_limits<int>::max() ? 0 : nextWriteTag_ + 1;
+  writes_.insert(tag, PendingWrite { name, doneText, static_cast<int>(reqs.size()), false });
   for (const auto& req : reqs) {
-    poller_->queueWrite(req, row);
+    poller_->queueWrite(req, tag);
   }
   if (!isPolling()) {
     poller_->readOnce();   // show the written value
@@ -282,13 +324,22 @@ void MonitorController::onBlockDone(int generation, int index, swdm::status stat
 
 void MonitorController::onWriteDone(int tag, swdm::status status)
 {
-  if (status != swdm::status::ok) {
-    QString name;
-    if (tag >= 0 && tag < static_cast<int>(model_->list().rows.size())) {
-      name = model_->list().rows[static_cast<std::size_t>(tag)].path;
-    }
-    emit message(tr("Write %1 failed: %2").arg(name, io::statusText(status)));
+  const auto it = writes_.find(tag);
+  if (it == writes_.end()) {
+    return;   // dropped when the port was closed
   }
+  PendingWrite& w = it.value();
+  if (status != swdm::status::ok && !w.failed) {
+    w.failed = true;
+    emit message(tr("Write %1 failed: %2").arg(w.name, io::statusText(status)));
+  }
+  if (--w.remaining > 0) {
+    return;
+  }
+  if (!w.failed && !w.doneText.isEmpty()) {
+    emit message(w.doneText);
+  }
+  writes_.erase(it);
 }
 
 

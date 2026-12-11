@@ -82,6 +82,15 @@ QJsonObject MonitorFile::toJson(const MonitorDocument& doc, const QString& baseD
   }
   obj.insert("items", items);
 
+  // only lists with buttons have the key
+  if (!doc.actions.empty()) {
+    QJsonArray actions;
+    for (const ActionButton& a : doc.actions) {
+      actions.append(a.toJson());
+    }
+    obj.insert("actions", actions);
+  }
+
   mergeExtra(obj, doc.extra);
   return obj;
 }
@@ -130,7 +139,15 @@ bool MonitorFile::fromJson(const QJsonObject& obj, const QString& baseDir, Monit
     doc.items.push_back(std::move(it));
   }
 
-  doc.extra = unknownKeys(obj, { "format", "version", "elf", "transport", "serial", "can", "protocol", "readOnly", "items" });
+  const QJsonArray actions = obj.value("actions").toArray();
+  for (const QJsonValue& v : actions) {
+    if (v.isObject()) {
+      doc.actions.push_back(ActionButton::fromJson(v.toObject()));
+    }
+  }
+
+  doc.extra = unknownKeys(obj, { "format", "version", "elf", "transport", "serial", "can", "protocol", "readOnly", "items",
+                                 "actions" });
   return true;
 }
 

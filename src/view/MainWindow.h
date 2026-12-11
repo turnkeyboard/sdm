@@ -28,6 +28,7 @@ class QTreeView;
 
 namespace view {
 
+class ActionBar;
 class MonitorController;
 class MonitorModel;
 class SymbolSortProxy;
@@ -81,6 +82,16 @@ private:
   void setReadOnly(bool on);
   void applySessionSettings(const core::ConnectionSettings& c, const core::ProtocolSettings& p);
 
+  // action buttons (stored in doc_.actions)
+  // Opens the button dialog at button current; add: a new button appended and selected
+  void editActionButtons(int current, const core::ActionButton* add = nullptr);
+  // New button for a symbol path, from the context menus
+  void configureAsButton(const QString& path, const QString& value);
+  void triggerActionButton(int index);
+  void removeActionButton(int index);
+  void showActionButtons();     // rebuilds the action bar from doc_.actions
+  void refreshActionBar();      // enabled state and tooltips of the buttons
+
   // tree / monitor interaction
   void onTreeClicked(const QModelIndex& proxyIndex);
   void addTreeSelection();
@@ -127,6 +138,7 @@ private:
   QLabel*     lblErrors_   = nullptr;
   QLabel*     lblElf_      = nullptr;
   QMenu*      recentMenu_  = nullptr;
+  ActionBar*  actionBar_   = nullptr;
 
   // actions
   QAction* actOpenElf_    = nullptr;
@@ -142,6 +154,7 @@ private:
   QAction* actSettings_   = nullptr;
   QAction* actReadOnly_   = nullptr;
   QAction* actResetStats_ = nullptr;
+  QAction* actActionButtons_ = nullptr;
   QAction* actAddToMonitor_ = nullptr;
   QAction* actRemoveRows_ = nullptr;
   QAction* actCopyValue_  = nullptr;

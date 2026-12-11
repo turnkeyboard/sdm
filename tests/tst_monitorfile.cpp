@@ -91,6 +91,45 @@ private slots:
     // a serial list without CAN settings gets no "can" section
     QCOMPARE(out.value("transport").toString(), QString("serial"));
     QVERIFY(!out.contains("can"));
+    // a list without action buttons gets no "actions" key
+    QVERIFY(d.actions.empty());
+    QVERIFY(!out.contains("actions"));
+  }
+
+  void actionsRoundTrip()
+  {
+    MonitorDocument d;
+    ActionButton reset;
+    reset.label  = "Reset";
+    reset.target = "g_cmd.reset";
+    reset.type   = "uint8";   // a symbol brings its type from the ELF: not stored
+    reset.value  = "1";
+    reset.color  = "#e5484d";
+    reset.icon   = "power";
+    ActionButton mode;
+    mode.label  = "Mode 2";
+    mode.target = "0x0000F010";
+    mode.type   = "uint16";
+    mode.value  = "2";
+    mode.extra.insert("shortcut", "F9");
+    d.actions = { reset, mode };
+
+    const QJsonObject o = MonitorFile::toJson(d, "/base");
+    const QJsonArray a = o.value("actions").toArray();
+    QCOMPARE(a.size(), qsizetype(2));
+    QCOMPARE(a.at(0).toObject().value("target").toString(), QString("g_cmd.reset"));
+    QVERIFY(!a.at(0).toObject().contains("type"));
+    QCOMPARE(a.at(1).toObject().value("type").toString(), QString("uint16"));
+    QCOMPARE(a.at(1).toObject().value("shortcut").toString(), QString("F9"));
+
+    MonitorDocument l;
+    QString err;
+    QVERIFY2(MonitorFile::fromJson(o, "/base", l, &err), qPrintable(err));
+    QCOMPARE(l.actions.size(), std::size_t(2));
+    reset.type.clear();
+    QVERIFY(l.actions[0] == reset);
+    QVERIFY(l.actions[1] == mode);
+    QVERIFY(!l.extra.contains("actions"));   // a known key, not kept twice
   }
 
   void canRoundTrip()

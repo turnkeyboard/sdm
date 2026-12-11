@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // This file is part of SDM - Serial Debug Monitor.
 //
-// Monitor list file (*.sdm.json): ELF path, serial and protocol settings, rows.
+// Monitor list file (*.sdm.json): ELF path, connection and protocol settings, rows, action buttons.
 // Unknown keys are kept and written back, so the format can be extended.
 
 #ifndef SDM_CORE_MONITORFILE_H
 #define SDM_CORE_MONITORFILE_H
 
+#include "ActionButton.h"
 #include "Settings.h"
 #include "ValueCodec.h"
 
@@ -34,6 +35,7 @@ struct MonitorDocument
   ProtocolSettings protocol;
   bool             readOnly = false;
   std::vector<MonitorItem> items;
+  std::vector<ActionButton> actions;   // toolbar buttons that write a fixed value
   QJsonObject      extra;       // unknown top level keys
   QJsonObject      serialExtra;
   QJsonObject      canExtra;

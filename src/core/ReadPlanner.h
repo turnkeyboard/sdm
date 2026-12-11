@@ -48,6 +48,9 @@ public:
   // Write requests for a memory image of a row (empty if the row is not writable / invalid)
   static std::vector<swdm::request> writeRequests(const MonitorRow& row, const QByteArray& mem,
                                                   const ProtocolSettings& settings);
+  // The same for any location and value spec (action buttons)
+  static std::vector<swdm::request> writeRequests(const Location& loc, const ValueSpec& spec, const QByteArray& mem,
+                                                  const ProtocolSettings& settings);
 
   // Address width for a request according to the settings
   static swdm::addr_width addressWidth(const ProtocolSettings& settings, std::uint64_t address, std::size_t length);

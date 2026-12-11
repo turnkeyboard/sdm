@@ -24,6 +24,7 @@ add_library(sdm_core STATIC
   core/MonitorList.h    core/MonitorList.cpp
   core/ReadPlanner.h    core/ReadPlanner.cpp
   core/MonitorFile.h    core/MonitorFile.cpp
+  core/ActionButton.h   core/ActionButton.cpp
 )
 target_include_directories(sdm_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(sdm_core
@@ -65,6 +66,9 @@ qt_add_executable(sdm WIN32 MACOSX_BUNDLE
   view/MonitorController.h view/MonitorController.cpp
   view/SettingsDialog.h    view/SettingsDialog.cpp
   view/TypeColors.h        view/TypeColors.cpp
+  view/ActionIcons.h       view/ActionIcons.cpp
+  view/ActionBar.h         view/ActionBar.cpp
+  view/ActionButtonsDialog.h view/ActionButtonsDialog.cpp
 )
 target_link_libraries(sdm PRIVATE sdm_core sdm_io sdm_util Qt6::Widgets)
 qt_add_resources(sdm "sdm_icons" PREFIX "/icons" BASE resources/icons FILES

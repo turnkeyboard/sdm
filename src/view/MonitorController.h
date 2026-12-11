@@ -7,6 +7,7 @@
 #define SDM_VIEW_MONITORCONTROLLER_H
 
 #include "MonitorModel.h"
+#include "core/ActionButton.h"
 #include "core/ReadPlanner.h"
 #include "core/Settings.h"
 #include "io/CanTransport.h"
@@ -14,6 +15,7 @@
 #include "io/SerialTransport.h"
 #include "io/SwdmLink.h"
 
+#include <QHash>
 #include <QObject>
 
 #include <vector>
@@ -47,6 +49,8 @@ public:
 
   // Parses text for the row and queues the write requests
   bool writeValue(int row, const QString& text, QString* error);
+  // Queues the write of an action button (its value to its target); reports the result as a message
+  bool writeAction(const core::ActionButton& action, QString* error);
 
   const io::SwdmLink::Stats& stats() const { return link_->stats(); }
   void resetStats() { link_->resetStats(); }
@@ -71,6 +75,20 @@ private:
   void onTransaction(swdm::status status);
   void setResponding(bool responding);
   void configureLink();   // transport, echo, byte time and margin of the connection
+  // Writes are allowed: the list is not read-only and the port is open
+  bool canWrite(QString* error) const;
+  // Checks canWrite, queues the write requests of mem; name is used in the messages, doneText is shown on success
+  bool queueWrite(const core::Location& loc, const core::ValueSpec& spec, const QByteArray& mem,
+                  const QString& name, const QString& doneText, QString* error);
+
+  // A queued write (one or more requests with the same tag)
+  struct PendingWrite
+  {
+    QString name;       // symbol path or button label for the messages
+    QString doneText;   // message on success, empty = none
+    int     remaining = 0;
+    bool    failed    = false;
+  };
 
   MonitorModel*          model_;
   io::SerialTransport*   serialPort_;
@@ -82,6 +100,8 @@ private:
   std::vector<core::ReadBlock> blocks_;
   qint64                 lastCycleMs_ = 0;
   bool                   responding_  = true;
+  QHash<int, PendingWrite> writes_;
+  int                    nextWriteTag_ = 0;
 };
 
 } // namespace view

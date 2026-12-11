@@ -141,24 +141,31 @@ std::vector<ReadBlock> ReadPlanner::plan(const MonitorList& list, const Protocol
 std::vector<swdm::request> ReadPlanner::writeRequests(const MonitorRow& row, const QByteArray& mem,
                                                       const ProtocolSettings& settings)
 {
+  return writeRequests(row.loc, row.spec, mem, settings);
+}
+
+
+std::vector<swdm::request> ReadPlanner::writeRequests(const Location& loc, const ValueSpec& spec, const QByteArray& mem,
+                                                      const ProtocolSettings& settings)
+{
   std::vector<swdm::request> out;
-  if (!row.loc.ok || !row.spec.writable() || mem.size() != static_cast<qsizetype>(row.spec.size)) {
+  if (!loc.ok || !spec.writable() || mem.size() != static_cast<qsizetype>(spec.size)) {
     return out;
   }
   const std::uint64_t size = static_cast<std::uint64_t>(mem.size());
   // an aligned 1/2/4/8 byte value is written in one go (type access, MSB first on the wire)
-  const bool typeAccess = isTypeSize(size) && (row.loc.address % size) == 0U;
+  const bool typeAccess = isTypeSize(size) && (loc.address % size) == 0U;
 
   for (std::uint64_t off = 0; off < size; off += swdm::max_data_length) {
     swdm::request r;
     r.write   = true;
     r.acc     = typeAccess ? swdm::access::type : swdm::access::byte;
-    r.address = row.loc.address + off;
+    r.address = loc.address + off;
     r.length  = static_cast<std::uint8_t>(std::min<std::uint64_t>(swdm::max_data_length, size - off));
     r.width   = addressWidth(settings, r.address, r.length);
     const auto first = r.data.begin();
     std::copy_n(mem.constBegin() + static_cast<qsizetype>(off), r.length, first);
-    if (typeAccess && row.spec.endian == util::Endian::Little) {
+    if (typeAccess && spec.endian == util::Endian::Little) {
       std::reverse(first, first + r.length);
     }
     out.push_back(r);

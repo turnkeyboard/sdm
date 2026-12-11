@@ -38,6 +38,8 @@ SDM reads the firmware's ELF file, so you pick variables comfortably by name (li
 - **Cyclic monitor.** Variables and struct members go into a monitor list that polls them over the serial port and shows live values. Changed values are highlighted. Neighbouring variables are merged into block
   reads, and each request uses the shortest address width.
 - **Write access.** Edit a value cell to write to the target. A read-only lock prevents accidental writes.
+- **Action buttons.** Colored toolbar buttons that write a fixed value to a variable or an address with one click,
+  for example to trigger a reset or a command. They are stored with the monitor list.
 - **Display formats.** Auto, dec, hex, bin and char, chosen per row. Enums are shown with their names.
 - **Wiring.** 1-wire mode (TX and RX tied, the echo is checked) or 2-wire (real UART) mode. Any baud rate works; the default is 250 Bd.
 - **CAN.** SWDM over CAN with a request ID and a response ID, through PEAK, Vector, Systec, TinyCAN, J2534 PassThru
@@ -180,6 +182,27 @@ sdm firmware.elf
 
 At 250 Bd a 4-byte read takes about half a second (13 bytes on the wire). A faster tick on the target
 gives a proportionally faster baud rate.
+
+#### Action buttons
+
+Firmware often has variables that you set to a value to trigger something: a reset flag, a start command, a mode.
+An action button writes such a value with one click. The buttons have their own **Actions** toolbar, which appears
+when the monitor list has buttons.
+
+- Right-click a symbol in the tree or a row in the monitor list and choose **Configure as Button**.
+  You can also use **Target → Action Buttons**, or right-click the Actions toolbar.
+- **Target** is a symbol path such as `g_cmd.reset`, `g_motor.cfg.speed` or `buf[3]`.
+  Its address and type come from the ELF.
+- The target can also be an address, such as `0x0000F010`. An address needs a **Type**: `uint8` to `uint64`,
+  `int8` to `int64`, `float` or `double`. The byte order comes from the ELF, or is little-endian without an ELF.
+- **Value** is entered as in the *Value* column: `1`, `0x10`, `0b101`, `-5`, `2.5`, `'c'`, `true`, or an enum name.
+- Each button has a label, an icon from the built-in set and a color. The dialog checks the target and the value
+  against the loaded ELF and shows a preview of the button.
+
+A click writes the value like a *Value* cell edit, and the status bar confirms it. An aligned 1, 2, 4 or 8 byte
+value is written with one type access, so the target sees it change at once. A button is disabled while SDM is
+not connected or the list is read-only. It is also disabled when its target is missing from the ELF or cannot
+be written (a bitfield), or when the value does not parse. The tooltip says why.
 
 ### 4. SWDM over CAN
 
@@ -343,6 +366,10 @@ CI builds a zip (Windows), a dmg (macOS) and a tar.gz (Linux) this way. They are
     { "symbol": "g_motor.speed", "format": "dec" },
     { "symbol": "app::g_sensor.raw", "format": "hex" },
     { "symbol": "g_matrix[1][2]", "format": "auto" }
+  ],
+  "actions": [
+    { "label": "Reset", "target": "g_cmd.reset", "value": "1", "color": "#e5484d", "icon": "power" },
+    { "label": "Mode 2", "target": "0x0000F010", "type": "uint16", "value": "2", "color": "#3ddc84", "icon": "play" }
   ]
 }
 ```
@@ -351,6 +378,9 @@ CI builds a zip (Windows), a dmg (macOS) and a tar.gz (Linux) this way. They are
 - `transport` is `serial` or `can` and selects the section that is used. A file without it uses the serial line.
   The `can` section is written once CAN was set up. The IDs are hex strings.
 - `addressWidth` is `auto`, `16`, `24`, `32` or `64`. `format` is `auto`, `dec`, `hex`, `bin` or `char`.
+- `actions` holds the action buttons and is only written when the list has buttons. `type` is only set for an
+  address target: a symbol brings its type from the ELF. `icon` is one of `play`, `pause`, `stop`, `power`, `reset`,
+  `bolt`, `flag`, `bell`, `check`, `cross`, `plus`, `minus`, `up`, `down` and `star`, or empty for no icon.
 - Unknown keys are kept and written back unchanged, so newer versions and other tools can extend the format.
 
 Symbol paths:
@@ -368,7 +398,7 @@ src/lib/libdwarf  bundled libdwarf (LGPL-2.1), version in version.json
 src/util          byte order helpers, application settings
 src/core          ELF/DWARF reader, symbol database, value codec, monitor list, read planner, JSON files
 src/io            serial and CAN transport, SWDM link (timeouts, echo, recovery), poller
-src/view          main window, symbol tree, monitor list, settings dialog
+src/view          main window, symbol tree, monitor list, settings dialog, action buttons
 tests             unit tests, bit-level simulation of the original client (swdm::uart), test ELFs
 ```
 

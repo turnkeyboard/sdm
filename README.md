@@ -29,7 +29,7 @@ A decade passed and I needed to use the swdm.h debugger in a turnkeyboard projec
 
 SDM reads the firmware's ELF file, so you pick variables comfortably by name (like `g_motor.speed`, `app::g_sensor.raw[3]`). Rebuild the firmware, and SDM reloads the symbols and keeps your monitor list up to date.
 
-![SDM with the ELF of a Renesas RX130 firmware: the symbol tree filtered to cctalk, and the monitor list](doc/screenshot.png)
+![SDM with the ELF of a Renesas RX130 firmware: the symbol tree filtered to cctalk, the monitor list, and action buttons in the toolbar](doc/screenshot.png)
 
 ## Features
 

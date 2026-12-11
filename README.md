@@ -372,29 +372,6 @@ src/view          main window, symbol tree, monitor list, settings dialog
 tests             unit tests, bit-level simulation of the original client (swdm::uart), test ELFs
 ```
 
-## Tests
-
-`ctest` runs these tests:
-
-- the protocol (`swdm.h`): the master, and master ↔ client transactions on host memory
-- value formatting and parsing
-- the symbol database
-- the read planner
-- the JSON files
-- the ELF reader
-- the serial link
-- SWDM over CAN
-- the C++ symbol demangler
-
-The link tests run the **original client code of `swdm.h`** (`swdm::uart`) in a bit-level simulation of the
-open-collector line. They cover 1-wire and 2-wire mode, CRC, sync, echo and timeout errors, and recovery.
-The CAN tests run the client behind a second device on Qt's VirtualCAN bus: padding, multi-frame responses,
-other traffic on the bus, CRC errors and timeouts.
-
-The ELF tests use the files in `tests/data`. `tests/data/build_test_elfs.sh` builds them from `tests/data/src`
-with GCC and Clang: DWARF 2/4/5, ARM Cortex-M little and big endian, and C++ (also with LTO).
-To get a load/resolve smoke test of your own firmware ELFs, put them into `tests/data/user/`.
-`sdm_elfdump <file.elf> [filter]` prints what SDM decodes from an ELF.
 
 ## Releases
 
@@ -413,12 +390,37 @@ Every release has these prebuilt packages, each with the Qt runtime and the CAN 
 | `sdm-macos-universal.dmg` | `sdm.app` for Apple Silicon and Intel, macOS 13 or newer |
 | `sdm-linux-x64.tar.gz` | `bin/sdm` with the Qt libraries, built on Ubuntu 24.04 |
 
-The packages are not signed by a publisher. Windows SmartScreen may ask once (**More info → Run anyway**). On macOS,
-open SDM the first time from the context menu (**Open**), or allow it in **System Settings → Privacy & Security**.
+The packages are not signed by a publisher. Windows SmartScreen may ask once (**More info → Run anyway**).
+macOS needs a few more steps, see below.
+
+
+### Starting SDM on macOS
+
+The macOS app has only an ad-hoc signature: it is not signed with an Apple Developer ID and not notarized by Apple.
+So Gatekeeper blocks the first start, and you have to allow SDM once for each version you download:
+
+1. Open `sdm-macos-universal.dmg` and drag `sdm.app` into **Applications**.
+2. Start SDM from **Applications**. macOS reports that it cannot verify that "sdm" is free of malware.
+   Click **Done**, not **Move to Trash**.
+3. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to the message that "sdm" was
+   blocked, click **Open Anyway**, and confirm with your password or Touch ID. The button is shown for about an hour
+   after the blocked start.
+4. Start SDM again and confirm with **Open** (or **Open Anyway**). From then on, SDM starts normally.
+
+On macOS 13 and 14 there is a shortcut: Control-click `sdm.app`, choose **Open**, and confirm with **Open**.
+Since macOS 15, this shortcut no longer works, so use the steps above.
+
+If macOS instead reports that "sdm" is damaged and can't be opened, remove the download quarantine in the Terminal
+and start SDM again:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/sdm.app
+```
+
 
 ## License
 
 SDM is licensed under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE)).
 The bundled libelf and libdwarf are LGPL (see their folders). Qt is used under the LGPL/GPL.
 [`src/lib/swdm/swdm.h`](src/lib/swdm/swdm.h) is licensed under the MIT License (see its header). It is the same file
-as `util/swdm.h` in turnkeyboard.
+as `src/gen/util/swdm.h` in turnkeyboard.

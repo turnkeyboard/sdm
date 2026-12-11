@@ -87,7 +87,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           # ad-hoc signature over the deployed bundle: Apple Silicon runs only signed code (not notarized:
-          # the first start needs "Open" in the context menu or Privacy & Security -> Open Anyway)
+          # the first start needs Privacy & Security -> Open Anyway, see "Starting SDM on macOS" in the README)
           codesign --force --deep --sign - stage/sdm.app
           mkdir -p dmg
           cp -R stage/sdm.app dmg/

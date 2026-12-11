@@ -1,0 +1,8 @@
+{
+  "name": "libelf",
+  "version": "0.8.13",
+  "license": "LGPL-2.0-or-later",
+  "homepage": "http://www.mr511.de/software/",
+  "notes": "Michael Riepe's libelf, no longer maintained upstream; the homepage is offline.",
+  "localFiles": [ "CMakeLists.txt", "config.h.cmake", "sys_elf.h.cmake", "version.json" ]
+}

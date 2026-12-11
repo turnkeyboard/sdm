@@ -2,7 +2,8 @@
 # Build wrapper for the vendored libdwarf (LGPL-2.1, see COPYING / LIBDWARFCOPYRIGHT).
 # Static library, ELF/PE/Mach-O readers included, no zlib/zstd (compressed debug sections unsupported).
 
-set(LIBDWARF_VERSION "2.3.4")
+# version.json is the record, src/libdwarf.h must agree
+sdm_vendored_version(LIBDWARF_VERSION src/libdwarf.h "^#define DW_LIBDWARF_VERSION \"")
 
 include(CheckIncludeFile)
 check_include_file("unistd.h"    HAVE_UNISTD_H)

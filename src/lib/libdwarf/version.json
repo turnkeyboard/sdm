@@ -1,0 +1,8 @@
+{
+  "name": "libdwarf",
+  "version": "2.3.4",
+  "license": "LGPL-2.1-only AND BSD-2-Clause",
+  "homepage": "https://www.prevanders.net/dwarf.html",
+  "repository": "https://github.com/davea42/libdwarf-code",
+  "localFiles": [ "CMakeLists.txt", "config.h.cmake", "version.json" ]
+}

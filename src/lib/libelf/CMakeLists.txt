@@ -16,6 +16,9 @@ if(SDM_SYSTEM_LIBELF)
   return()
 endif()
 
+# version.json is the record, the upstream VERSION file must agree
+sdm_vendored_version(LIBELF_VERSION VERSION ".")
+
 include(CheckIncludeFile)
 check_include_file("unistd.h" HAVE_UNISTD_H)
 check_include_file("fcntl.h"  HAVE_FCNTL_H)

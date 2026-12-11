@@ -363,14 +363,19 @@ Symbol paths:
 
 ```
 src/lib/swdm      swdm.h: SWDM master, client and software UART in one header (MIT, C++11, no dependencies), shared with turnkeyboard
-src/lib/libelf    bundled libelf 0.8.13 (LGPL-2.0)
-src/lib/libdwarf  bundled libdwarf 2.3.4 (LGPL-2.1)
+src/lib/libelf    bundled libelf (LGPL-2.0), version in version.json
+src/lib/libdwarf  bundled libdwarf (LGPL-2.1), version in version.json
 src/util          byte order helpers, application settings
 src/core          ELF/DWARF reader, symbol database, value codec, monitor list, read planner, JSON files
 src/io            serial and CAN transport, SWDM link (timeouts, echo, recovery), poller
 src/view          main window, symbol tree, monitor list, settings dialog
 tests             unit tests, bit-level simulation of the original client (swdm::uart), test ELFs
 ```
+
+Each bundled library has a `version.json` with its upstream version, licence and homepage. `localFiles` lists
+the files that belong to SDM, everything else is upstream code. CMake takes the version from `version.json` and
+stops if the library's own sources state another one (`VERSION` for libelf, `DW_LIBDWARF_VERSION` in
+`libdwarf.h`), so update `version.json` together with the sources.
 
 
 ## Releases

@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Windows: the program icon of sdm.exe (Explorer, taskbar, Alt+Tab)
+IDI_ICON1 ICON "sdm.ico"

@@ -9,6 +9,7 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QIcon>
 
 int main(int argc, char* argv[])
 {
@@ -17,6 +18,13 @@ int main(int argc, char* argv[])
   QApplication::setApplicationDisplayName(QStringLiteral("Serial Debug Monitor"));
   QApplication::setOrganizationName(QStringLiteral("turnkeyboard"));
   QApplication::setApplicationVersion(QStringLiteral(SDM_VERSION));
+
+  // program icon (title bar, taskbar, About box)
+  QIcon icon;
+  for (const int size : {16, 24, 32, 48, 64, 128, 256, 512}) {
+    icon.addFile(QStringLiteral(":/icons/sdm-%1.png").arg(size), QSize(size, size));
+  }
+  QApplication::setWindowIcon(icon);
 
   QCommandLineParser parser;
   parser.setApplicationDescription(QStringLiteral("Serial Debug Monitor - SWDM master"));

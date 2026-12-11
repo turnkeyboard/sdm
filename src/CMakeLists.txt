@@ -44,8 +44,19 @@ target_link_libraries(sdm_io PUBLIC sdm_util sdm::swdm Qt6::Core Qt6::SerialPort
 sdm_set_warnings(sdm_io)
 
 # --- application ---------------------------------------------------------------
+# program icon: resources/sdm.svg (after the turnkeyboard logo), rendered to sdm.ico (Windows), sdm.icns (macOS)
+# and icons/sdm-<size>.png (window icon and About box on every platform)
+set(sdm_icon "")
+if(WIN32)
+  set(sdm_icon resources/sdm.rc)
+elseif(APPLE)
+  set(sdm_icon resources/sdm.icns)
+  set_source_files_properties(resources/sdm.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+endif()
+
 qt_add_executable(sdm WIN32 MACOSX_BUNDLE
   main.cpp
+  ${sdm_icon}
   view/MainWindow.h        view/MainWindow.cpp
   view/SymbolTreeModel.h   view/SymbolTreeModel.cpp
   view/SymbolSortProxy.h   view/SymbolSortProxy.cpp
@@ -56,12 +67,16 @@ qt_add_executable(sdm WIN32 MACOSX_BUNDLE
   view/TypeColors.h        view/TypeColors.cpp
 )
 target_link_libraries(sdm PRIVATE sdm_core sdm_io sdm_util Qt6::Widgets)
+qt_add_resources(sdm "sdm_icons" PREFIX "/icons" BASE resources/icons FILES
+  resources/icons/sdm-16.png  resources/icons/sdm-24.png  resources/icons/sdm-32.png  resources/icons/sdm-48.png
+  resources/icons/sdm-64.png  resources/icons/sdm-128.png resources/icons/sdm-256.png resources/icons/sdm-512.png)
 target_compile_definitions(sdm PRIVATE SDM_VERSION="${PROJECT_VERSION}")
 sdm_set_warnings(sdm)
 set_target_properties(sdm PROPERTIES
   OUTPUT_NAME sdm
   MACOSX_BUNDLE_BUNDLE_NAME "SDM"
   MACOSX_BUNDLE_GUI_IDENTIFIER "org.sdm.serialdebugmonitor"
+  MACOSX_BUNDLE_ICON_FILE sdm.icns
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
 

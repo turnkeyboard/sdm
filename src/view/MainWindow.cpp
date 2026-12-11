@@ -311,8 +311,6 @@ void MainWindow::createToolBar()
   tb->setObjectName(QStringLiteral("mainToolBar"));
   tb->setToolButtonStyle(Qt::ToolButtonTextOnly);
   tb->addAction(actOpenElf_);
-  tb->addAction(actOpenList_);
-  tb->addAction(actSaveList_);
   tb->addSeparator();
 
   tb->addWidget(new QLabel(tr(" Port: "), tb));

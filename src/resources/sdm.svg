@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- SDM program icon, after the turnkeyboard logo: its board stands up as a monitor that lists variables -->
+  <rect x="2" y="3" width="28" height="19" rx="3" fill="#0b3d24" stroke="#3ddc84" stroke-width="2"/>
+  <!-- variable names -->
+  <path d="M7 8H12M7 12.5H11M7 17H12.5" fill="none" stroke="#3ddc84" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- their values -->
+  <path d="M16 8H25M16 12.5H22M16 17H24" fill="none" stroke="#e8b83a" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- stand -->
+  <path d="M16 22V27M10.5 28.5H21.5" fill="none" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

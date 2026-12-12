@@ -38,6 +38,15 @@ sdm_add_test(tst_link)
 sdm_add_test(tst_can)
 sdm_add_test(tst_demangle)
 sdm_add_test(tst_actions)
+# the value editor of the monitor list: the view sources it needs, built into the test
+sdm_add_test(tst_monitordelegate)
+target_sources(tst_monitordelegate PRIVATE
+  ${PROJECT_SOURCE_DIR}/src/view/MonitorDelegate.h ${PROJECT_SOURCE_DIR}/src/view/MonitorDelegate.cpp
+  ${PROJECT_SOURCE_DIR}/src/view/MonitorModel.h    ${PROJECT_SOURCE_DIR}/src/view/MonitorModel.cpp
+  ${PROJECT_SOURCE_DIR}/src/view/TypeColors.h      ${PROJECT_SOURCE_DIR}/src/view/TypeColors.cpp)
+target_link_libraries(tst_monitordelegate PRIVATE Qt6::Widgets)
+# a widget test needs the offscreen platform plugin; on Windows the build directory only has the deployed qwindows
+set_property(TEST tst_monitordelegate APPEND PROPERTY ENVIRONMENT "QT_PLUGIN_PATH=${SDM_QT_PREFIX}/plugins")
 
 # Command line dump of an ELF as SDM sees it (debugging aid)
 qt_add_executable(sdm_elfdump elfdump.cpp)

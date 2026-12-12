@@ -11,6 +11,12 @@
 
 namespace view {
 
+namespace {
+  // set on a value editor once it holds the value it was opened with
+  constexpr const char* valueLoadedProperty = "sdmValueLoaded";
+}
+
+
 QWidget* MonitorDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
   if (index.column() == MonitorModel::ColFormat) {
@@ -39,6 +45,12 @@ void MonitorDelegate::setEditorData(QWidget* editor, const QModelIndex& index) c
     return;
   }
   if (auto* edit = qobject_cast<QLineEdit*>(editor)) {
+    // The view calls this again for every refresh of the row. While polling, a changing value would overwrite the
+    // text being typed: the editor takes the value only once, when it opens.
+    if (edit->property(valueLoadedProperty).toBool()) {
+      return;
+    }
+    edit->setProperty(valueLoadedProperty, true);
     edit->setText(index.data(Qt::EditRole).toString());
     edit->selectAll();
     return;

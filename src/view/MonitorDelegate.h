@@ -2,6 +2,7 @@
 // This file is part of SDM - Serial Debug Monitor.
 //
 // Editors of the monitor list: format combo box and value line edit.
+// The value editor keeps what is typed while polling refreshes the row.
 
 #ifndef SDM_VIEW_MONITORDELEGATE_H
 #define SDM_VIEW_MONITORDELEGATE_H

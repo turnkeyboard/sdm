@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/turnkeyboard/sdm/compare/v1.1.0...v1.1.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **sdm:** keep the typed value while polling refreshes the row ([fedd486](https://github.com/turnkeyboard/sdm/commit/fedd486e42e78c91f47f4d8e155f850d1a3c9f95))
+
 ## [1.1.0](https://github.com/turnkeyboard/sdm/compare/v1.0.1...v1.1.0) (2026-12-11)
 
 

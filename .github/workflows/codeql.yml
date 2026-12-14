@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# CodeQL code scanning of SDM's C++ sources and of the workflows. The alerts are under Security -> Code scanning.
+# The C++ analysis traces a real Linux build. Qt (downloaded outside the checkout) and the vendored libelf and
+# libdwarf are built before CodeQL starts tracing, so the database holds SDM's own code: src/ and tests/.
+
+name: CodeQL
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: "23 4 * * 1"   # weekly, to pick up new queries
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: "6.12.1"
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: c-cpp
+            build-mode: manual
+          - language: actions
+            build-mode: none
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux packages
+        if: matrix.language == 'c-cpp'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev \
+            libxkbcommon-x11-0 libfontconfig1-dev libfreetype-dev libdbus-1-3 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
+            libxcb-randr0 libxcb-render-util0 libxcb-image0 libxcb-xkb1
+
+      - name: Cache Qt download
+        if: matrix.language == 'c-cpp'
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/deps
+          key: codeql-qt-${{ env.QT_VERSION }}-linux-${{ hashFiles('cmake/FetchQt.cmake') }}
+
+      # not traced: the Qt download and the third-party libraries are not part of the analysis
+      - name: Configure and build the vendored libraries
+        if: matrix.language == 'c-cpp'
+        env:
+          SDM_DEPS_CACHE: ${{ runner.temp }}/deps
+        run: |
+          cmake --preset linux "-DSDM_QT_VERSION=${{ env.QT_VERSION }}" -DSDM_BUILD_TESTS=ON
+          cmake --build --preset linux-release --target libelf libdwarf --parallel
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Build
+        if: matrix.build-mode == 'manual'
+        run: cmake --build --preset linux-release --parallel
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

@@ -1,6 +1,7 @@
 # SDM – Serial Debug Monitor
 
 [![CI](https://github.com/turnkeyboard/sdm/actions/workflows/ci.yml/badge.svg)](https://github.com/turnkeyboard/sdm/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/turnkeyboard/sdm/actions/workflows/codeql.yml/badge.svg)](https://github.com/turnkeyboard/sdm/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/turnkeyboard/sdm?include_prereleases&sort=semver)](https://github.com/turnkeyboard/sdm/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C.svg?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/20)

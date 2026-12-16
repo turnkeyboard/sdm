@@ -30,7 +30,7 @@
 // and the device/board is the client (slave) sending the response.
 // The respond must be received within 100 ms, if not the master marks it as "no answer".
 // This one header serves both sides, the firmware and the master tool (sdm). C++11, no dependencies besides the
-// standard headers <array>, <cstddef>, <cstdint> and <utility>: no heap, no I/O, no OS.
+// standard headers <cstddef> and <cstdint>: no heap, no I/O, no OS.
 //
 // swdm::client  The protocol of the device: bytes in, bytes out. Feed it the bytes of any UART, send what it
 //               returns. It reads and writes the memory in the context of the caller.
@@ -154,10 +154,8 @@
 #ifndef SWDM_H
 #define SWDM_H
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
-#include <utility>
 
 
 // Defines the oversampling rate of the software UART
@@ -227,7 +225,7 @@ struct request {
   addr_width    width   = addr_width::a32;
   std::uint64_t address = 0U;
   std::uint8_t  length  = 1U;                         // 1..16 data bytes
-  std::array<std::uint8_t, max_data_length> data = { { 0U } };  // write data, in wire order
+  std::uint8_t  data[max_data_length] = { 0U };       // write data, in wire order
 };
 
 
@@ -258,9 +256,7 @@ public:
     , size_(N)
   { }
 
-  template<typename Container,
-           typename = decltype(static_cast<const std::uint8_t*>(std::declval<const Container&>().data()) +
-                               std::declval<const Container&>().size())>
+  template<typename Container>
   constexpr bytes(const Container& container) noexcept
     : data_(container.data())
     , size_(container.size())
@@ -897,8 +893,7 @@ inline std::size_t encode(const request& r, std::uint8_t* out) noexcept
  * Encode the request into a container (std::array, std::span ...)
  * \return The number of bytes written to out, 0 if the request is invalid or out is smaller than max_request_size
  */
-template<typename Container,
-         typename = decltype(static_cast<std::uint8_t*>(std::declval<Container&>().data()) + std::declval<Container&>().size())>
+template<typename Container>
 inline std::size_t encode(const request& r, Container&& out) noexcept
 {
   return (out.size() >= max_request_size) ? encode(r, out.data()) : 0U;
@@ -944,8 +939,7 @@ inline void to_big_endian(std::uint64_t value, std::uint8_t* out, std::size_t le
 
 
 // Value -> big-endian bytes (type access) into a container (std::array, std::span ...) of 1..8 bytes
-template<typename Container,
-         typename = decltype(static_cast<std::uint8_t*>(std::declval<Container&>().data()) + std::declval<Container&>().size())>
+template<typename Container>
 inline void to_big_endian(std::uint64_t value, Container&& out) noexcept
 {
   to_big_endian(value, out.data(), out.size());

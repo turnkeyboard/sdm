@@ -149,7 +149,7 @@ private slots:
     Rig rig(oneWire);
     swdm::request w = req(&target.u32, 4, swdm::access::type);
     w.write = true;
-    swdm::to_big_endian(0xCAFEBABEU, std::span<std::uint8_t>(w.data.data(), 4));
+    swdm::to_big_endian(0xCAFEBABEU, std::span<std::uint8_t>(w.data, 4));
     QCOMPARE(rig.run(w).first, swdm::status::ok);
     QCOMPARE(target.u32, 0xCAFEBABEU);
 

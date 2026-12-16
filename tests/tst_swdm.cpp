@@ -5,6 +5,7 @@
 
 #include <QTest>
 
+#include <array>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -310,7 +311,7 @@ private slots:
     client c;
     std::uint16_t value = 0;
     request r = hostReq(&value, 2, swdm::access::type, true);
-    to_big_endian(0xBEEFU, r.data.data(), 2);
+    to_big_endian(0xBEEFU, r.data, 2);
     QCOMPARE(loopBack(m, c, r), status::ok);
     QCOMPARE(value, std::uint16_t(0xBEEFU));
     QCOMPARE(m.data().size(), std::size_t(0));

@@ -163,7 +163,7 @@ std::vector<swdm::request> ReadPlanner::writeRequests(const Location& loc, const
     r.address = loc.address + off;
     r.length  = static_cast<std::uint8_t>(std::min<std::uint64_t>(swdm::max_data_length, size - off));
     r.width   = addressWidth(settings, r.address, r.length);
-    const auto first = r.data.begin();
+    std::uint8_t* const first = r.data;
     std::copy_n(mem.constBegin() + static_cast<qsizetype>(off), r.length, first);
     if (typeAccess && spec.endian == util::Endian::Little) {
       std::reverse(first, first + r.length);
